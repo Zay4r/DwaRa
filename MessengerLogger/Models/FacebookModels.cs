@@ -38,6 +38,9 @@ public class FacebookMessaging
 
     [JsonPropertyName("message")]
     public FacebookMessage? Message { get; set; }
+
+    [JsonPropertyName("reaction")]
+    public FacebookReaction? Reaction { get; set; }
 }
 
 public class FacebookSender
@@ -62,6 +65,27 @@ public class FacebookMessage
 
     [JsonPropertyName("attachments")]
     public List<FacebookAttachment>? Attachments { get; set; }
+
+    [JsonPropertyName("reply_to")]
+    public FacebookReplyTo? ReplyTo { get; set; }
+}
+
+public class FacebookReplyTo
+{
+    [JsonPropertyName("mid")]
+    public string? Mid { get; set; }
+}
+
+public class FacebookReaction
+{
+    [JsonPropertyName("mid")]
+    public string Mid { get; set; } = string.Empty;
+
+    [JsonPropertyName("action")]
+    public string Action { get; set; } = string.Empty;
+
+    [JsonPropertyName("emoji")]
+    public string Emoji { get; set; } = string.Empty;
 }
 
 public class FacebookAttachment

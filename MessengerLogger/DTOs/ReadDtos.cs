@@ -25,7 +25,28 @@ public record MessageDto(
     string SenderRole,       // "Customer" | "Admin"
     string? MessageText,
     string? AttachmentUrl,
+    string? ReplyToMid,
+    bool IsPaymentImage,
+    DateTime? PaymentMarkedAt,
     DateTime SentAt
+);
+
+public record OrderDto(
+    int Id,
+    int CustomerId,
+    string ConfirmationType,
+    int? SourceMessageId,
+    int? ConfirmationMessageId,
+    string? RecipientName,
+    string? PhoneNumber,
+    string? AddressLine,
+    string? Product,
+    string? Total,
+    string? Remark,
+    string? PaymentImageUrl,
+    string RawCustomerInfo,
+    DateTime ConfirmedAt,
+    DateTime CreatedAt
 );
 
 // ── Conversation thread ─────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using MessengerLogger.Data;
 using MessengerLogger.Models;
+using MessengerLogger.Services.Orders;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,12 +16,18 @@ public class WebhookController : ControllerBase
     private readonly AppDbContext _db;
     private readonly IConfiguration _config;
     private readonly ILogger<WebhookController> _logger;
+    private readonly OrderConfirmationProcessor _orderConfirmationProcessor;
 
-    public WebhookController(AppDbContext db, IConfiguration config, ILogger<WebhookController> logger)
+    public WebhookController(
+        AppDbContext db,
+        IConfiguration config,
+        ILogger<WebhookController> logger,
+        OrderConfirmationProcessor orderConfirmationProcessor)
     {
         _db = db;
         _config = config;
         _logger = logger;
+        _orderConfirmationProcessor = orderConfirmationProcessor;
     }
 
     // ── GET /webhook — Facebook verification ────────────────────────────────
@@ -115,6 +122,7 @@ public class WebhookController : ControllerBase
     private async Task<int> ProcessPayloadAsync(FacebookWebhookPayload payload, string pageId)
     {
         var savedCount = 0;
+        var confirmedOrderCount = 0;
         var skippedWithoutMessage = 0;
         var skippedDuplicate = 0;
 
@@ -122,12 +130,6 @@ public class WebhookController : ControllerBase
         {
             foreach (var msg in entry.Messaging)
             {
-                if (msg.Message is null)
-                {
-                    skippedWithoutMessage++;
-                    continue;
-                }
-
                 // Determine PSID (always the non-page-id side)
                 var psid = msg.Sender.Id == pageId ? msg.Recipient.Id : msg.Sender.Id;
                 var role = msg.Sender.Id == pageId ? SenderRole.Admin : SenderRole.Customer;
@@ -143,37 +145,61 @@ public class WebhookController : ControllerBase
                     await _db.SaveChangesAsync();
                 }
 
-                // Skip duplicate mids
-                if (await _db.Messages.AnyAsync(m => m.FacebookMid == msg.Message.Mid))
+                var savedMessages = new List<Message>();
+
+                if (msg.Message is not null)
                 {
-                    skippedDuplicate++;
+                    // Skip duplicate mids
+                    if (await _db.Messages.AnyAsync(m => m.FacebookMid == msg.Message.Mid))
+                    {
+                        skippedDuplicate++;
+                        continue;
+                    }
+
+                    var attachmentUrl = msg.Message.Attachments?
+                        .FirstOrDefault(a => a.Payload?.Url != null)?.Payload?.Url;
+
+                    var message = new Message
+                    {
+                        CustomerId    = customer.Id,
+                        FacebookMid   = msg.Message.Mid,
+                        SenderRole    = role,
+                        MessageText   = msg.Message.Text,
+                        AttachmentUrl = attachmentUrl,
+                        ReplyToMid    = msg.Message.ReplyTo?.Mid,
+                        SentAt        = DateTimeOffset.FromUnixTimeMilliseconds(msg.Timestamp).UtcDateTime
+                    };
+
+                    _db.Messages.Add(message);
+                    await _db.SaveChangesAsync();
+
+                    savedMessages.Add(message);
+                    savedCount++;
+                }
+                else if (msg.Reaction is null)
+                {
+                    skippedWithoutMessage++;
                     continue;
                 }
 
-                var attachmentUrl = msg.Message.Attachments?
-                    .FirstOrDefault(a => a.Payload?.Url != null)?.Payload?.Url;
-
-                var message = new Message
+                if (await _orderConfirmationProcessor.TryProcessAsync(
+                    customer,
+                    savedMessages,
+                    msg,
+                    pageId,
+                    HttpContext.RequestAborted))
                 {
-                    CustomerId    = customer.Id,
-                    FacebookMid   = msg.Message.Mid,
-                    SenderRole    = role,
-                    MessageText   = msg.Message.Text,
-                    AttachmentUrl = attachmentUrl,
-                    SentAt        = DateTimeOffset.FromUnixTimeMilliseconds(msg.Timestamp).UtcDateTime
-                };
-
-                _db.Messages.Add(message);
-                savedCount++;
+                    confirmedOrderCount++;
+                }
             }
         }
 
         try
         {
-            await _db.SaveChangesAsync();
             _logger.LogInformation(
-                "Processed Messenger events. Saved={SavedCount} SkippedWithoutMessage={SkippedWithoutMessage} SkippedDuplicate={SkippedDuplicate}",
+                "Processed Messenger events. Saved={SavedCount} ConfirmedOrders={ConfirmedOrderCount} SkippedWithoutMessage={SkippedWithoutMessage} SkippedDuplicate={SkippedDuplicate}",
                 savedCount,
+                confirmedOrderCount,
                 skippedWithoutMessage,
                 skippedDuplicate);
         }

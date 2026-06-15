@@ -16,5 +16,9 @@ public class Message
     public SenderRole SenderRole { get; set; }
     public string? MessageText { get; set; }
     public string? AttachmentUrl { get; set; }
+    public string? ReplyToMid { get; set; }
+    public bool IsPaymentImage { get; set; }
+    public int? PaymentMarkedByMessageId { get; set; }
+    public DateTime? PaymentMarkedAt { get; set; }
     public DateTime SentAt { get; set; }
 }

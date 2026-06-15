@@ -7,4 +7,5 @@ public class Customer
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Message> Messages { get; set; } = new List<Message>();
+    public ICollection<Order> Orders { get; set; } = new List<Order>();
 }

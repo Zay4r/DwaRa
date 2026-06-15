@@ -181,6 +181,32 @@ public class ConversationsController : ControllerBase
         ));
     }
 
+    [HttpGet("orders")]
+    public async Task<ActionResult<PagedResult<OrderDto>>> GetOrders(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        [FromQuery] int? customerId = null)
+    {
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        page     = Math.Max(1, page);
+
+        var query = _db.Orders.AsQueryable();
+
+        if (customerId.HasValue)
+            query = query.Where(o => o.CustomerId == customerId.Value);
+
+        var total = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(o => o.ConfirmedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(o => ToOrderDto(o))
+            .ToListAsync();
+
+        return Ok(new PagedResult<OrderDto>(items, total, page, pageSize));
+    }
+
     // ── Projection helper ─────────────────────────────────────────────────────
 
     private static MessageDto ToMessageDto(Message m) => new(
@@ -189,6 +215,27 @@ public class ConversationsController : ControllerBase
         m.SenderRole.ToString(),
         m.MessageText,
         m.AttachmentUrl,
+        m.ReplyToMid,
+        m.IsPaymentImage,
+        m.PaymentMarkedAt,
         m.SentAt
+    );
+
+    private static OrderDto ToOrderDto(Order o) => new(
+        o.Id,
+        o.CustomerId,
+        o.ConfirmationType.ToString(),
+        o.SourceMessageId,
+        o.ConfirmationMessageId,
+        o.RecipientName,
+        o.PhoneNumber,
+        o.AddressLine,
+        o.Product,
+        o.Total,
+        o.Remark,
+        o.PaymentImageUrl,
+        o.RawCustomerInfo,
+        o.ConfirmedAt,
+        o.CreatedAt
     );
 }
