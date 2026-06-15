@@ -1,0 +1,44 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code local files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET test and coverage output
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+
+# Local SQLite databases and runtime sidecar files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Local secrets and environment files
+.env
+.env.*
+*.local.json
+MessengerLogger/appsettings.json
+appsettings.Local.json
+appsettings.Development.json
+
+# Logs
+logs/
+*.log
+
+# OS generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
