@@ -140,7 +140,7 @@ public class WebhookController : ControllerBase
 
                 if (customer is null)
                 {
-                    customer = new Customer { FacebookPsid = psid, CreatedAt = DateTime.UtcNow };
+                    customer = new Customer { FacebookPsid = psid, CreatedAt = DateTime.Now };
                     _db.Customers.Add(customer);
                     await _db.SaveChangesAsync();
                 }
@@ -167,7 +167,7 @@ public class WebhookController : ControllerBase
                         MessageText   = msg.Message.Text,
                         AttachmentUrl = attachmentUrl,
                         ReplyToMid    = msg.Message.ReplyTo?.Mid,
-                        SentAt        = DateTimeOffset.FromUnixTimeMilliseconds(msg.Timestamp).UtcDateTime
+                        SentAt        = DateTimeOffset.FromUnixTimeMilliseconds(msg.Timestamp).LocalDateTime
                     };
 
                     _db.Messages.Add(message);

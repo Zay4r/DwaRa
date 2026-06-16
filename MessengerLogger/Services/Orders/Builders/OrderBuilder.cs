@@ -32,7 +32,16 @@ public class OrderBuilder
         _order.RecipientName = info.RecipientName;
         _order.PhoneNumber = info.PhoneNumber;
         _order.AddressLine = info.AddressLine;
-        _order.Product = info.Product;
+        _order.Product_1 = info.Product_1;
+        _order.Product_2 = info.Product_2;
+        _order.Product_3 = info.Product_3;
+        _order.Product_4 = info.Product_4;
+        _order.Product_5 = info.Product_5;
+        _order.Product_6 = info.Product_6;
+        _order.Product_7 = info.Product_7;
+        _order.Product_8 = info.Product_8;
+        _order.Product_9 = info.Product_9;
+        _order.Product_10 = info.Product_10;
         _order.Total = info.Total;
         _order.Remark = info.Remark;
         _order.PaymentImageUrl = info.PaymentImageUrl;

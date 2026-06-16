@@ -4,11 +4,16 @@ using MessengerLogger.Services.Orders.Extractors;
 using MessengerLogger.Services.Orders.Interfaces;
 using MessengerLogger.Services.Orders.Strategies;
 using MessengerLogger.Services.Orders.Writers;
+using MessengerLogger.Services.Receipts;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+QuestPDF.Settings.License = LicenseType.Community;
+
 builder.Services.AddControllers();
+builder.Services.Configure<ReceiptOptions>(builder.Configuration.GetSection("Receipt"));
 builder.Services.AddScoped<IOrderInfoExtractor, DirectLineOrderInfoExtractor>();
 builder.Services.AddScoped<IOrderWriter, DbOrderWriter>();
 builder.Services.AddScoped<IOrderConfirmationStrategy, ReplyConfirmOrderStrategy>();
@@ -17,6 +22,10 @@ builder.Services.AddScoped<IOrderConfirmationStrategy, ReactionConfirmOrderStrat
 builder.Services.AddScoped<IOrderConfirmationStrategyFactory, OrderConfirmationStrategyFactory>();
 builder.Services.AddScoped<PaymentImageMarker>();
 builder.Services.AddScoped<OrderConfirmationProcessor>();
+builder.Services.AddSingleton<ReceiptFontResolver>();
+builder.Services.AddHttpClient<IReceiptPdfGenerator, ReceiptPdfGenerator>();
+builder.Services.AddScoped<IReceiptStorage, ReceiptStorage>();
+builder.Services.AddHttpClient<IMessengerReceiptSender, MessengerReceiptSender>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -30,6 +39,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 var app = builder.Build();
+
+app.UseStaticFiles();
 
 // Auto-apply migrations on startup
 using (var scope = app.Services.CreateScope())
@@ -105,7 +116,16 @@ static void EnsureRuntimeSchema(AppDbContext db)
                 "RecipientName" TEXT NULL,
                 "PhoneNumber" TEXT NULL,
                 "AddressLine" TEXT NULL,
-                "Product" TEXT NULL,
+                "Product_1" TEXT NULL,
+                "Product_2" TEXT NULL,
+                "Product_3" TEXT NULL,
+                "Product_4" TEXT NULL,
+                "Product_5" TEXT NULL,
+                "Product_6" TEXT NULL,
+                "Product_7" TEXT NULL,
+                "Product_8" TEXT NULL,
+                "Product_9" TEXT NULL,
+                "Product_10" TEXT NULL,
                 "Total" TEXT NULL,
                 "Remark" TEXT NULL,
                 "PaymentImageUrl" TEXT NULL,
@@ -122,7 +142,16 @@ static void EnsureRuntimeSchema(AppDbContext db)
     {
         EnsureColumn(db, "Orders", "SourceMessageId", "INTEGER");
         EnsureColumn(db, "Orders", "ConfirmationMessageId", "INTEGER");
-        EnsureColumn(db, "Orders", "Product", "TEXT");
+        EnsureColumn(db, "Orders", "Product_1", "TEXT");
+        EnsureColumn(db, "Orders", "Product_2", "TEXT");
+        EnsureColumn(db, "Orders", "Product_3", "TEXT");
+        EnsureColumn(db, "Orders", "Product_4", "TEXT");
+        EnsureColumn(db, "Orders", "Product_5", "TEXT");
+        EnsureColumn(db, "Orders", "Product_6", "TEXT");
+        EnsureColumn(db, "Orders", "Product_7", "TEXT");
+        EnsureColumn(db, "Orders", "Product_8", "TEXT");
+        EnsureColumn(db, "Orders", "Product_9", "TEXT");
+        EnsureColumn(db, "Orders", "Product_10", "TEXT");
         EnsureColumn(db, "Orders", "Total", "TEXT");
         EnsureColumn(db, "Orders", "Remark", "TEXT");
     }

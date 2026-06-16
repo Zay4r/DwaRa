@@ -58,7 +58,7 @@ public class ReactionConfirmOrderStrategy : IOrderConfirmationStrategy
             .ForCustomer(context.Customer)
             .FromSourceMessage(sourceMessage)
             .ConfirmedBy(null, OrderConfirmationType.ReactionConfirm,
-                DateTimeOffset.FromUnixTimeMilliseconds(context.Event.Timestamp).UtcDateTime)
+                DateTimeOffset.FromUnixTimeMilliseconds(context.Event.Timestamp).LocalDateTime)
             .WithExtractedInfo(extractedInfo)
             .Build();
     }

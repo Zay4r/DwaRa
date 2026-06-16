@@ -58,7 +58,16 @@ namespace MessengerLogger.Migrations
                 b.Property<int>("CustomerId").HasColumnType("INTEGER");
                 b.Property<string>("PaymentImageUrl").HasColumnType("TEXT");
                 b.Property<string>("PhoneNumber").HasColumnType("TEXT");
-                b.Property<string>("Product").HasColumnType("TEXT");
+                b.Property<string>("Product_1").HasColumnType("TEXT");
+                b.Property<string>("Product_2").HasColumnType("TEXT");
+                b.Property<string>("Product_3").HasColumnType("TEXT");
+                b.Property<string>("Product_4").HasColumnType("TEXT");
+                b.Property<string>("Product_5").HasColumnType("TEXT");
+                b.Property<string>("Product_6").HasColumnType("TEXT");
+                b.Property<string>("Product_7").HasColumnType("TEXT");
+                b.Property<string>("Product_8").HasColumnType("TEXT");
+                b.Property<string>("Product_9").HasColumnType("TEXT");
+                b.Property<string>("Product_10").HasColumnType("TEXT");
                 b.Property<string>("RawCustomerInfo").IsRequired().HasColumnType("TEXT");
                 b.Property<string>("RecipientName").HasColumnType("TEXT");
                 b.Property<string>("Remark").HasColumnType("TEXT");

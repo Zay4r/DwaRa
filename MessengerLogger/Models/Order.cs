@@ -23,11 +23,20 @@ public class Order
     public string? RecipientName { get; set; }
     public string? PhoneNumber { get; set; }
     public string? AddressLine { get; set; }
-    public string? Product { get; set; }
+    public string? Product_1 { get; set; }
+    public string? Product_2 { get; set; }
+    public string? Product_3 { get; set; }
+    public string? Product_4 { get; set; }
+    public string? Product_5 { get; set; }
+    public string? Product_6 { get; set; }
+    public string? Product_7 { get; set; }
+    public string? Product_8 { get; set; }
+    public string? Product_9 { get; set; }
+    public string? Product_10 { get; set; }
     public string? Total { get; set; }
     public string? Remark { get; set; }
     public string? PaymentImageUrl { get; set; }
     public string RawCustomerInfo { get; set; } = string.Empty;
     public DateTime ConfirmedAt { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }

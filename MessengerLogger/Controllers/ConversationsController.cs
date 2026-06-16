@@ -1,6 +1,7 @@
 using MessengerLogger.Data;
 using MessengerLogger.DTOs;
 using MessengerLogger.Models;
+using MessengerLogger.Services.Receipts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,8 +24,21 @@ namespace MessengerLogger.Controllers;
 public class ConversationsController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly IReceiptPdfGenerator _receiptPdfGenerator;
+    private readonly IReceiptStorage _receiptStorage;
+    private readonly IMessengerReceiptSender _messengerReceiptSender;
 
-    public ConversationsController(AppDbContext db) => _db = db;
+    public ConversationsController(
+        AppDbContext db,
+        IReceiptPdfGenerator receiptPdfGenerator,
+        IReceiptStorage receiptStorage,
+        IMessengerReceiptSender messengerReceiptSender)
+    {
+        _db = db;
+        _receiptPdfGenerator = receiptPdfGenerator;
+        _receiptStorage = receiptStorage;
+        _messengerReceiptSender = messengerReceiptSender;
+    }
 
     // ── GET /api/customers ───────────────────────────────────────────────────
     // Optional query params: page (default 1), pageSize (default 20, max 100)
@@ -91,8 +105,8 @@ public class ConversationsController : ControllerBase
 
         var query = _db.Messages.Where(m => m.CustomerId == id);
 
-        if (from.HasValue) query = query.Where(m => m.SentAt >= from.Value.ToUniversalTime());
-        if (to.HasValue)   query = query.Where(m => m.SentAt <= to.Value.ToUniversalTime());
+        if (from.HasValue) query = query.Where(m => m.SentAt >= from.Value);
+        if (to.HasValue)   query = query.Where(m => m.SentAt <= to.Value);
 
         var messages = await query
             .OrderBy(m => m.SentAt)
@@ -126,8 +140,8 @@ public class ConversationsController : ControllerBase
             Enum.TryParse<SenderRole>(role, ignoreCase: true, out var roleEnum))
             query = query.Where(m => m.SenderRole == roleEnum);
 
-        if (from.HasValue) query = query.Where(m => m.SentAt >= from.Value.ToUniversalTime());
-        if (to.HasValue)   query = query.Where(m => m.SentAt <= to.Value.ToUniversalTime());
+        if (from.HasValue) query = query.Where(m => m.SentAt >= from.Value);
+        if (to.HasValue)   query = query.Where(m => m.SentAt <= to.Value);
 
         var total = await query.CountAsync();
 
@@ -207,6 +221,60 @@ public class ConversationsController : ControllerBase
         return Ok(new PagedResult<OrderDto>(items, total, page, pageSize));
     }
 
+    [HttpGet("orders/{id:int}/receipt.pdf")]
+    public async Task<IActionResult> DownloadReceipt(int id)
+    {
+        var order = await _db.Orders
+            .Include(o => o.Customer)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order is null)
+            return NotFound();
+
+        var pdfBytes = await _receiptPdfGenerator.GenerateAsync(order, HttpContext.RequestAborted);
+        await _receiptStorage.SaveAsync(order, pdfBytes, HttpContext.RequestAborted);
+
+        return File(pdfBytes, "application/pdf", $"order-{order.Id}.pdf");
+    }
+
+    [HttpPost("orders/{id:int}/receipt")]
+    public async Task<ActionResult<ReceiptDto>> GenerateReceipt(int id)
+    {
+        var order = await _db.Orders
+            .Include(o => o.Customer)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order is null)
+            return NotFound();
+
+        var pdfBytes = await _receiptPdfGenerator.GenerateAsync(order, HttpContext.RequestAborted);
+        await _receiptStorage.SaveAsync(order, pdfBytes, HttpContext.RequestAborted);
+
+        return Ok(new ReceiptDto(
+            order.Id,
+            _receiptStorage.GetRelativeUrl(order.Id),
+            _receiptStorage.GetPublicUrl(Request, order.Id)));
+    }
+
+    [HttpPost("orders/{id:int}/receipt/send")]
+    public async Task<ActionResult<ReceiptDto>> SendReceipt(int id)
+    {
+        var order = await _db.Orders
+            .Include(o => o.Customer)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order is null)
+            return NotFound();
+
+        var pdfBytes = await _receiptPdfGenerator.GenerateAsync(order, HttpContext.RequestAborted);
+        await _receiptStorage.SaveAsync(order, pdfBytes, HttpContext.RequestAborted);
+
+        var publicUrl = _receiptStorage.GetPublicUrl(Request, order.Id);
+        await _messengerReceiptSender.SendReceiptAsync(order, publicUrl, HttpContext.RequestAborted);
+
+        return Ok(new ReceiptDto(order.Id, _receiptStorage.GetRelativeUrl(order.Id), publicUrl));
+    }
+
     // ── Projection helper ─────────────────────────────────────────────────────
 
     private static MessageDto ToMessageDto(Message m) => new(
@@ -230,7 +298,16 @@ public class ConversationsController : ControllerBase
         o.RecipientName,
         o.PhoneNumber,
         o.AddressLine,
-        o.Product,
+        o.Product_1,
+        o.Product_2,
+        o.Product_3,
+        o.Product_4,
+        o.Product_5,
+        o.Product_6,
+        o.Product_7,
+        o.Product_8,
+        o.Product_9,
+        o.Product_10,
         o.Total,
         o.Remark,
         o.PaymentImageUrl,
